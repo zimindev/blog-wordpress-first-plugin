@@ -1,0 +1,7 @@
+pizza-timer/
+├── pizza-timer.php      the header and the start
+├── uninstall.php        what to clean when it is deleted
+├── includes/            classes and functions
+├── assets/              css, js
+├── languages/
+└── readme.txt           a description for the directory

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Write Your First WordPress Plugin | Demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="canonical" href="https://blog.zimin.dev/create-wordpress-plugin-from-scratch-tutorial/">
+  <style>
+    /* demo page: background, font and form controls */
+    :root { color-scheme: dark; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; font: 1rem/1.5 system-ui, sans-serif; color: #e6edf3; background: #0d1117; }
+    a { color: #79c0ff; }
+    code { padding: 2px 6px; background: #21262d; border-radius: 5px; }
+    button { padding: 11px 20px; font: inherit; color: #fff; background: #1f6feb; border: 0; border-radius: 10px; cursor: pointer; }
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea { padding: 10px 12px; font: inherit; border: 2px solid #484f58; border-radius: 10px; }
+  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<label for="code">Change the code and press Run (or Ctrl+Enter). Helpers of this demo: demo(), page_text(), activate()</label>
+<textarea id="code" rows="16" spellcheck="false" autocapitalize="off">&lt;?php
+/**
+ * Plugin Name: Pizza Timer
+ * Description: Shows the baking time and counts orders.
+ * Version:     1.0.0
+ * Requires PHP: 8.0
+ * License:     GPL-2.0-or-later
+ */
+
+namespace PizzaTimer;
+
+defined('ABSPATH') || exit;     // nobody opens the file directly
+
+const OPTION = 'pizza_timer_settings';
+
+register_activation_hook(__FILE__, function () {
+    add_option(OPTION, ['label' =&gt; 'Ready in', 'show' =&gt; true]);
+});
+
+add_filter('the_content', __NAMESPACE__ . '\add_time');
+
+function add_time(string $content): string
+{
+    $settings = get_option(OPTION, []);
+    $minutes = (int) get_post_meta(get_the_ID(), 'minutes', true);
+    if (!is_singular('post') || !$minutes || empty($settings['show'])) {
+        return $content;
+    }
+
+    return $content . sprintf('&lt;p class="pizza-time"&gt;⏱ %s %d min&lt;/p&gt;', esc_html($settings['label']), $minutes);
+}
+
+function order(int $id): int
+{
+    $count = 1 + (int) get_post_meta($id, 'pizza_orders', true);
+    update_post_meta($id, 'pizza_orders', $count);
+    do_action('pizza_timer_ordered', $id, $count);
+
+    return $count;
+}
+
+demo(function () {
+    echo "Before activation:\n", page_text('/margherita/');
+    activate();
+    echo "\nAfter activation:\n", page_text('/margherita/');
+
+    add_action('pizza_timer_ordered', fn ($id, $n) =&gt; print(get_the_title($id) . " was ordered, total: $n\n"), 10, 2);
+    echo "\n";
+    order(1);
+    order(1);
+});</textarea>
+<button type="button" id="run">▶ Run</button>
+<span id="status" role="status">A saved result. Run downloads PHP and WordPress (8 MB)</span>
+<pre id="output" tabindex="0">
+Before activation:
+Margherita
+Tomatoes, mozzarella and basil. Nothing extra.
+
+After activation:
+Margherita
+Tomatoes, mozzarella and basil. Nothing extra.
+⏱ Ready in 12 min
+
+Margherita was ordered, total: 1
+Margherita was ordered, total: 2
+</pre>
+  <script src="script.js"></script>
+</body>
+</html>
